@@ -3,19 +3,20 @@
 import re
 import uuid
 
+# Moodle-style: <extracted_dir>/<homework_name>/<student_id>-<student_name>_<number>_assignsubmission_file/<file>.zip
+DEFAULT_RUN_ID_PATTERN = r"(?:.*\/)?([0-9A-Z]*)-.*\/.*"
 
-def extract_student_id_from_path(path: str) -> str:
+
+def extract_run_id_from_path(path: str, pattern: str = DEFAULT_RUN_ID_PATTERN) -> str:
     """
-    Extract the student ID from the project root path.
+    Extract the run ID from the project root path.
 
-    Example: <extracted_dir>/<homework_name>/<student_id>-<student_name>_<number>_assignsubmission_file/<file>.zip
     :param path: The path to a project directory or a zip archive containing one.
-    :return: The student ID extracted from the path.
+    :param pattern: Regex searched in the path; its first capture group is the run ID.
+    :return: The run ID extracted from the path, or a random uuid if nothing was captured.
     """
-    pattern = re.compile(r"(.*\/)?([0-9A-Z]*)-.*\/.*")
-
-    match pattern.match(path):
+    match re.search(pattern, path):
         case None:
             return str(uuid.uuid4())
         case matched:
-            return matched.group(2) or str(uuid.uuid4())
+            return matched.group(1) or str(uuid.uuid4())

@@ -7,6 +7,7 @@ from unittest.mock import MagicMock, call, patch
 
 import grader.utils.constants as const
 from desktop.main import build_reporter, expand_project_root, resolve_project_root, run_grader
+from desktop.utils import DEFAULT_RUN_ID_PATTERN
 from grader.exceptions import GraderError
 from grader.models.grading_result import GradingResult
 from grader.utils.results_reporter import CSVResultsReporter, JSONResultsReporter, PlainTextResultsReporter
@@ -77,6 +78,7 @@ class TestRunGrader:
             "keep_venv": False,
             "skip_venv_creation": False,
             "checks": None,
+            "run_id_pattern": DEFAULT_RUN_ID_PATTERN,
         }
         # Act
         with patch("desktop.main.Grader"), patch("desktop.main.setup_logger"):
@@ -100,6 +102,7 @@ class TestRunGrader:
             "keep_venv": False,
             "skip_venv_creation": False,
             "checks": None,
+            "run_id_pattern": DEFAULT_RUN_ID_PATTERN,
         }
 
         expected_suppress_info = True
@@ -128,6 +131,7 @@ class TestRunGrader:
             "keep_venv": False,
             "skip_venv_creation": False,
             "checks": None,
+            "run_id_pattern": DEFAULT_RUN_ID_PATTERN,
         }
 
         expected_suppress_info = True
@@ -155,6 +159,7 @@ class TestRunGrader:
             "keep_venv": False,
             "skip_venv_creation": False,
             "checks": None,
+            "run_id_pattern": DEFAULT_RUN_ID_PATTERN,
         }
 
         expected_suppress_info = True
@@ -182,6 +187,7 @@ class TestRunGrader:
             "keep_venv": False,
             "skip_venv_creation": False,
             "checks": None,
+            "run_id_pattern": DEFAULT_RUN_ID_PATTERN,
         }
 
         expected_suppress_info = False
@@ -213,6 +219,7 @@ class TestRunGrader:
             "keep_venv": False,
             "skip_venv_creation": False,
             "checks": None,
+            "run_id_pattern": DEFAULT_RUN_ID_PATTERN,
         }
 
         # Act
@@ -249,6 +256,7 @@ class TestRunGrader:
             "keep_venv": expected_keep_venv,
             "skip_venv_creation": expected_skip_venv_creation,
             "checks": expected_checks,
+            "run_id_pattern": DEFAULT_RUN_ID_PATTERN,
         }
 
         # Act
@@ -280,6 +288,7 @@ class TestRunGrader:
             "keep_venv": False,
             "skip_venv_creation": False,
             "checks": None,
+            "run_id_pattern": DEFAULT_RUN_ID_PATTERN,
         }
         # Act
         with patch("desktop.main.Grader"), patch("desktop.main.setup_logger"):
@@ -312,6 +321,7 @@ class TestRunGrader:
             "keep_venv": False,
             "skip_venv_creation": False,
             "checks": None,
+            "run_id_pattern": DEFAULT_RUN_ID_PATTERN,
         }
         mock_build_reporter.return_value = mock_results_reporter
 
@@ -329,10 +339,10 @@ class TestRunGrader:
     @patch("desktop.main.get_args")
     @patch("desktop.main.Grader")
     @patch("desktop.main.setup_logger")
-    @patch("desktop.main.extract_student_id_from_path", side_effect=lambda p: Path(p).name)
+    @patch("desktop.main.extract_run_id_from_path", side_effect=lambda p, _: Path(p).name)
     def test_09_glob_project_root_grades_each_match(
         self,
-        _mock_extract_student_id: MagicMock,
+        _mock_extract_run_id: MagicMock,
         _mock_logger: MagicMock,
         mock_grader: MagicMock,
         mock_get_args: MagicMock,
@@ -355,6 +365,7 @@ class TestRunGrader:
                 "keep_venv": False,
                 "skip_venv_creation": False,
                 "checks": None,
+                "run_id_pattern": DEFAULT_RUN_ID_PATTERN,
             }
 
             # Act
@@ -369,10 +380,10 @@ class TestRunGrader:
     @patch("desktop.main.get_args")
     @patch("desktop.main.Grader")
     @patch("desktop.main.setup_logger")
-    @patch("desktop.main.extract_student_id_from_path", side_effect=lambda p: Path(p).name)
+    @patch("desktop.main.extract_run_id_from_path", side_effect=lambda p, _: Path(p).name)
     def test_10_grader_error_for_one_project_does_not_stop_the_batch(
         self,
-        _mock_extract_student_id: MagicMock,
+        _mock_extract_run_id: MagicMock,
         mock_setup_logger: MagicMock,
         mock_grader: MagicMock,
         mock_get_args: MagicMock,
@@ -395,6 +406,7 @@ class TestRunGrader:
                 "keep_venv": False,
                 "skip_venv_creation": False,
                 "checks": None,
+                "run_id_pattern": DEFAULT_RUN_ID_PATTERN,
             }
             mock_grader.return_value.grade.side_effect = [
                 GraderError("boom"),
@@ -412,12 +424,12 @@ class TestRunGrader:
     @patch("desktop.main.get_args")
     @patch("desktop.main.Grader")
     @patch("desktop.main.setup_logger")
-    @patch("desktop.main.extract_student_id_from_path", side_effect=lambda p: Path(p).name)
+    @patch("desktop.main.extract_run_id_from_path", side_effect=lambda p, _: Path(p).name)
     @patch("desktop.main.resolve_project_root")
     def test_10b_bad_zip_for_one_project_does_not_stop_the_batch(
         self,
         mock_resolve_project_root: MagicMock,
-        _mock_extract_student_id: MagicMock,
+        _mock_extract_run_id: MagicMock,
         mock_setup_logger: MagicMock,
         mock_grader: MagicMock,
         mock_get_args: MagicMock,
@@ -440,6 +452,7 @@ class TestRunGrader:
                 "keep_venv": False,
                 "skip_venv_creation": False,
                 "checks": None,
+                "run_id_pattern": DEFAULT_RUN_ID_PATTERN,
             }
             mock_resolve_project_root.side_effect = [zipfile.BadZipFile("boom"), student_b]
             mock_grader.return_value.grade.return_value = GradingResult("student_b", 0, 0, [])
@@ -477,6 +490,7 @@ class TestRunGrader:
             "keep_venv": False,
             "skip_venv_creation": False,
             "checks": None,
+            "run_id_pattern": DEFAULT_RUN_ID_PATTERN,
         }
         mock_exists.return_value = True
         mock_grader.return_value.grade.return_value = GradingResult("test_student", 0, 0, [])
@@ -486,6 +500,71 @@ class TestRunGrader:
 
         # Assert
         mock_rmtree.assert_called_once_with(const.WORK_DIR)
+
+    @patch("desktop.main.get_args")
+    @patch("desktop.main.Grader")
+    @patch("desktop.main.setup_logger")
+    def test_12_run_id_pattern_falls_back_to_config(
+        self, _mock_logger: MagicMock, mock_grader: MagicMock, mock_get_args: MagicMock
+    ) -> None:
+        """Test that the config's run_id_pattern is used for batch run ids when the CLI option is not set."""
+        # Arrange
+        with tempfile.TemporaryDirectory() as batch_dir:
+            student_a = str(Path(batch_dir, "fn111_a"))
+            student_b = str(Path(batch_dir, "fn222_b"))
+            Path(student_a).mkdir(parents=True)
+            Path(student_b).mkdir(parents=True)
+
+            mock_get_args.return_value = {
+                "student_id": None,
+                "project_root": str(Path(batch_dir, "*")),
+                "config": "/path/to/config",
+                "report_format": "text",
+                "verbosity": 1,
+                "suppress_info": False,
+                "keep_venv": False,
+                "skip_venv_creation": False,
+                "checks": None,
+                "run_id_pattern": None,
+            }
+            mock_grader.return_value.config = {"run_id_pattern": r"fn(\d+)_"}
+
+            # Act
+            run_grader()
+
+            # Assert
+            assert mock_grader.return_value.grade.call_args_list == [
+                call(student_a, "111"),
+                call(student_b, "222"),
+            ]
+
+    @patch("desktop.main.get_args")
+    @patch("desktop.main.Grader")
+    @patch("desktop.main.setup_logger")
+    def test_13_run_id_pattern_without_group_fails(
+        self, _mock_logger: MagicMock, mock_grader: MagicMock, mock_get_args: MagicMock
+    ) -> None:
+        """Test that a run_id_pattern without a capture group aborts the run before grading."""
+        # Arrange
+        mock_get_args.return_value = {
+            "student_id": "test_student",
+            "project_root": "/path/to/project",
+            "config": "/path/to/config",
+            "report_format": "text",
+            "verbosity": 1,
+            "suppress_info": False,
+            "keep_venv": False,
+            "skip_venv_creation": False,
+            "checks": None,
+            "run_id_pattern": r"fn\d+",
+        }
+
+        # Act
+        exit_code = run_grader()
+
+        # Assert
+        assert exit_code == 1
+        mock_grader.return_value.grade.assert_not_called()
 
 
 class TestExpandProjectRoot:

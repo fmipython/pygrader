@@ -67,6 +67,11 @@ class Grader:
         self.__logger.debug("Selected checks: %s", selected_checks)
         self.__logger.debug("PYTHONPATH: %s", os.environ.get("PYTHONPATH", "Not set"))
 
+    @property
+    def config(self) -> dict:
+        """The loaded configuration."""
+        return self.__config
+
     def grade(self, project_root: str, run_id: str) -> GradingResult:
         """
         Run all checks against a project and return their results.

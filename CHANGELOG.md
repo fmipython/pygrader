@@ -1,5 +1,11 @@
 # pygrader
 
+## 2.3.0
+
+- Run ID pattern for batch grading is now configurable via `--run-id-pattern` or the `run_id_pattern` config key
+- Rename `extract_student_id_from_path` to `extract_run_id_from_path`
+- Expose the loaded configuration via the `Grader.config` property
+
 ## 2.2.0
 
 - Scored checks can now have float max scores

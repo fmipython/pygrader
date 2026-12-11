@@ -21,6 +21,12 @@ def get_args() -> dict[str, Any]:
     parser.add_argument("-c", "--config", type=str, help="The path to the config file to use")
     parser.add_argument("--student-id", type=str, help="The student's id")
     parser.add_argument(
+        "--run-id-pattern",
+        type=str,
+        help="Regex extracting the run id from each path in batch mode (first capture group). "
+        "Overrides 'run_id_pattern' from the config.",
+    )
+    parser.add_argument(
         "-v", "--verbosity", action="count", default=0, help="Set verbosity (0: DEBUG, 1: VERBOSE, 2: INFO)"
     )
     parser.add_argument("-s", "--suppress-info", action="store_true", help="Suppress info messages", default=False)

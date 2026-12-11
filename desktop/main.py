@@ -5,13 +5,14 @@ Calls all the checks, and stores their results.
 """
 
 import glob
+import re
 import shutil
 import zipfile
 from pathlib import Path
 
 import grader.utils.constants as const
 from desktop.cli import get_args
-from desktop.utils import extract_student_id_from_path
+from desktop.utils import DEFAULT_RUN_ID_PATTERN, extract_run_id_from_path
 from grader.exceptions import GraderError
 from grader.grader import Grader
 from grader.utils.files import is_path_zip, unzip_archive
@@ -111,6 +112,14 @@ def run_grader() -> int:
         selected_checks=args["checks"],
     )
 
+    run_id_pattern = args["run_id_pattern"] or grader.config.get("run_id_pattern", DEFAULT_RUN_ID_PATTERN)
+    try:
+        if re.compile(run_id_pattern).groups < 1:
+            raise re.error("pattern needs a capture group for the run id")
+    except re.error as error:
+        logger.error("Invalid run id pattern %r: %s", run_id_pattern, error)
+        return 1
+
     reporter = build_reporter(args["report_format"], is_verbose=args["verbosity"] >= 1)
 
     has_failure = False
@@ -123,7 +132,7 @@ def run_grader() -> int:
             has_failure = True
             continue
 
-        run_id: str = extract_student_id_from_path(path) if is_batch else args["student_id"]
+        run_id: str = extract_run_id_from_path(path, run_id_pattern) if is_batch else args["student_id"]
 
         try:
             grade = grader.grade(project_root, run_id)

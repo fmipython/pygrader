@@ -3,6 +3,7 @@
 from grader.checks.abstract_check import AbstractCheck
 from grader.checks.complexity_check import ComplexityCheck
 from grader.checks.coverage_check import CoverageCheck
+from grader.checks.file_check import FileCheck
 from grader.checks.pylint_check import PylintCheck
 from grader.checks.requirements_check import RequirementsCheck
 from grader.checks.run_tests_check import RunTestsCheck
@@ -21,6 +22,7 @@ NAME_TO_CHECK: dict[str, type[AbstractCheck]] = {
     "tests": RunTestsCheck,
     "spec": SpecCheck,
     "complexity": ComplexityCheck,
+    "file": FileCheck,
 }
 
 

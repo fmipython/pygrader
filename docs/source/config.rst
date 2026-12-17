@@ -20,7 +20,7 @@ Grading Configuration
 ~~~~~~~~~~~~~~~~~~~~~
 
 The root object must contain a key called ``checks`` with an array of check objects.
-Optionally, it can also include ``environment`` and ``venv`` objects.
+Optionally, it can also include ``environment`` and ``venv`` objects and a ``run_id_pattern`` string.
 Unknown root-level keys are silently ignored, so double-check spelling.
 
 .. code-block:: json
@@ -51,6 +51,12 @@ Root-Level Properties
 
 ``checks`` (required)
     Array of check objects defining the grading checks to perform.
+
+``run_id_pattern`` (optional)
+    Regex used in batch mode (glob ``project_root``) to extract each submission's run id from its
+    path. The first capture group is the run id; if nothing is captured, a random uuid is used.
+    The ``--run-id-pattern`` CLI option overrides it. Default matches Moodle-style paths:
+    ``(?:.*\/)?([0-9A-Z]*)-.*\/.*``.
 
 ``venv`` (optional)
     Configuration for the virtual environment used by checks that require one.
@@ -101,6 +107,7 @@ check's own section is rejected and makes the run fail.
     - ``structure`` - Validates project file structure
     - ``spec`` - Grades the project against a markdown specification using an LLM
     - ``complexity`` - Fails if any function exceeds a cognitive complexity threshold (via complexipy)
+    - ``file`` - Validates presence of a given file in the project
 
 ``max_points`` (required for all checks except ``structure`` and ``complexity``)
     The maximum score that can be awarded for this check.
@@ -163,6 +170,24 @@ Requirements Check
             "max_points": 1,
             "is_venv_required": false,
             "is_checking_install": true
+        }
+
+File Check
+""""""""""
+
+``file_name`` (required)
+    Path to the file, relative to the project root. Full points are awarded if it exists
+    (directories do not count), zero otherwise.
+
+    Example:
+
+    .. code-block:: json
+
+        {
+            "name": "file",
+            "max_points": 0.5,
+            "is_venv_required": false,
+            "file_name": "docs/README.md"
         }
 
 Pylint Check

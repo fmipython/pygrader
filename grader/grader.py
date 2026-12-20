@@ -113,7 +113,20 @@ class Grader:
             self.__config, project_root, selected_checks=self.__selected_checks
         )
 
-        scores = [self.__run_check(check) for check in non_venv_checks]
+        scores = []
+        for check in non_venv_checks:
+            check_result = self.__run_check(check)
+
+            # TODO - Not really a fan of this, but for now can't think of a better way to do it
+            if (
+                isinstance(check_result, NonScoredCheckResult)
+                and isinstance(check, NonScoredCheck)
+                and check.is_fatal
+                and check_result.result is False
+            ):
+                return [check_result]
+
+            scores.append(check_result)
 
         if self.__is_skipping_venv_creation or len(venv_checks) == 0:
             return scores
@@ -125,8 +138,19 @@ class Grader:
             is_keeping_venv_after_run=self.__is_keeping_venv,
             **venv_config,
         ):
-            scores += [self.__run_check(check) for check in venv_checks]
+            for check in venv_checks:
+                check_result = self.__run_check(check)
 
+                # TODO - Not really a fan of this, but for now can't think of a better way to do it
+                if (
+                    isinstance(check_result, NonScoredCheckResult)
+                    and isinstance(check, NonScoredCheck)
+                    and check.is_fatal
+                    and check_result.result is False
+                ):
+                    return [check_result]
+
+                scores.append(check_result)
         return scores
 
     def __run_check(self, check: AbstractCheck) -> CheckResult:

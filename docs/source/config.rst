@@ -109,10 +109,10 @@ check's own section is rejected and makes the run fail.
     - ``complexity`` - Fails if any function exceeds a cognitive complexity threshold (via complexipy)
     - ``file`` - Validates presence of a given file in the project
 
-``max_points`` (required for all checks except ``structure`` and ``complexity``)
+``max_points`` (required for all checks except ``structure``, ``complexity`` and ``file``)
     The maximum score that can be awarded for this check.
     Can be an integer or float value.
-    The ``structure`` and ``complexity`` checks are pass/fail and do not accept this field.
+    The ``structure``, ``complexity`` and ``file`` checks are pass/fail and do not accept this field.
 
     The ``pylint``, ``coverage`` and ``type-hints`` checks award points in steps: the tool's
     result (pylint score 0-10, coverage 0-100%, type-hinted lines 0-100%) is split into
@@ -176,8 +176,8 @@ File Check
 """"""""""
 
 ``file_name`` (required)
-    Path to the file, relative to the project root. Full points are awarded if it exists
-    (directories do not count), zero otherwise.
+    Path to the file, relative to the project root. The check passes if it exists
+    (directories do not count) and fails otherwise.
 
     Example:
 
@@ -185,10 +185,12 @@ File Check
 
         {
             "name": "file",
-            "max_points": 0.5,
             "is_venv_required": false,
             "file_name": "docs/README.md"
         }
+
+``is_fatal`` (optional)
+    Boolean marking the check as fatal. Default: ``false``. Not acted upon yet.
 
 Pylint Check
 """"""""""""

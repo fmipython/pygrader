@@ -1,0 +1,9 @@
+{
+  "checks": [
+    {
+      "name": "similarity",
+      "is_venv_required": false,
+      "max_similarity": 0.9
+    }
+  ]
+}

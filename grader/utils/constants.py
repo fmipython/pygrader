@@ -62,7 +62,7 @@ PYTEST_BIN = PYTEST_BIN_WINDOWS if os.name == "nt" else PYTEST_BIN_UNIX
 PYTEST_PATH_WINDOWS = Path(VENV_NAME, "Scripts", PYTEST_BIN)
 PYTEST_PATH_UNIX = Path(VENV_NAME, "bin", PYTEST_BIN)
 PYTEST_PATH = PYTEST_PATH_WINDOWS if os.name == "nt" else PYTEST_PATH_UNIX
-PYTEST_ARGS = ["--no-header", "-r A"]
+PYTEST_ARGS = ["--no-header", "-r A", "-s"]
 PYTEST_ROOT_DIR_ARG = "--rootdir={}"
 
 PYTEST_CACHE = ".pytest_cache"

@@ -235,6 +235,7 @@ class TestGrader:
 
         mock_nonscored_check = MagicMock(spec=NonScoredCheck)
         mock_nonscored_check.name = "nonscored_check"
+        mock_nonscored_check.is_fatal = False
         mock_nonscored_check.run.side_effect = CheckError("fail")
         mock_create_checks.return_value = ([mock_nonscored_check], [])
 
@@ -364,3 +365,111 @@ class TestGrader:
 
         # Assert
         mock_create_checks.assert_called_once_with(ANY, sample_project_path, selected_checks=None)
+
+    @staticmethod
+    def _nonscored_check(name: str, is_fatal: bool, result: bool) -> MagicMock:
+        """Build a NonScoredCheck mock returning the given result."""
+        check = MagicMock(spec=NonScoredCheck)
+        check.name = name
+        check.is_fatal = is_fatal
+        check.run.return_value = NonScoredCheckResult(name, result, "", "")
+        return check
+
+    @patch("grader.grader.VirtualEnvironment")
+    @patch("grader.grader.create_checks")
+    def test_18_fatal_non_venv_failure_stops_grading(
+        self, mock_create_checks: MagicMock, mock_virtualenv: MagicMock
+    ) -> None:
+        """Test that a failing fatal non-venv check returns only its result and skips everything after it."""
+        # Arrange
+        sample_config_path = str(Path("config", "full_single_point.json"))
+
+        first_check = self._nonscored_check("first", is_fatal=False, result=True)
+        fatal_check = self._nonscored_check("fatal", is_fatal=True, result=False)
+        later_check = MagicMock()
+        venv_check = MagicMock()
+        mock_create_checks.return_value = ([first_check, fatal_check, later_check], [venv_check])
+
+        grader = Grader(config_path=sample_config_path, logger=MagicMock())
+
+        # Act
+        with tempfile.TemporaryDirectory() as sample_project_path:
+            results = grader.grade(sample_project_path, "student_id")
+
+        # Assert
+        assert results.results == [NonScoredCheckResult("fatal", False, "", "")]
+        assert results.total_score == 0
+        assert results.max_score == 0
+        later_check.run.assert_not_called()
+        venv_check.run.assert_not_called()
+        mock_virtualenv.assert_not_called()
+
+    @patch("grader.grader.VirtualEnvironment")
+    @patch("grader.grader.create_checks")
+    def test_19_fatal_venv_failure_stops_grading(
+        self, mock_create_checks: MagicMock, mock_virtualenv: MagicMock
+    ) -> None:
+        """Test that a failing fatal venv check returns only its result and skips the remaining venv checks."""
+        # Arrange
+        sample_config_path = str(Path("config", "full_single_point.json"))
+
+        non_venv_check = MagicMock()
+        non_venv_check.run.return_value = ScoredCheckResult("scored", 1, "", "", 1)
+        fatal_check = self._nonscored_check("fatal", is_fatal=True, result=False)
+        later_check = MagicMock()
+        mock_create_checks.return_value = ([non_venv_check], [fatal_check, later_check])
+
+        grader = Grader(config_path=sample_config_path, logger=MagicMock())
+
+        # Act
+        with tempfile.TemporaryDirectory() as sample_project_path:
+            results = grader.grade(sample_project_path, "student_id")
+
+        # Assert
+        assert results.results == [NonScoredCheckResult("fatal", False, "", "")]
+        later_check.run.assert_not_called()
+        mock_virtualenv.return_value.__exit__.assert_called_once()
+
+    @patch("grader.grader.create_checks")
+    def test_20_fatal_checkerror_stops_grading(self, mock_create_checks: MagicMock) -> None:
+        """Test that a fatal check raising CheckError is treated as a failure and stops grading."""
+        # Arrange
+        sample_config_path = str(Path("config", "full_single_point.json"))
+
+        fatal_check = self._nonscored_check("fatal", is_fatal=True, result=True)
+        fatal_check.run.side_effect = CheckError("boom")
+        later_check = MagicMock()
+        mock_create_checks.return_value = ([fatal_check, later_check], [])
+
+        grader = Grader(config_path=sample_config_path, logger=MagicMock())
+
+        # Act
+        with tempfile.TemporaryDirectory() as sample_project_path:
+            results = grader.grade(sample_project_path, "student_id")
+
+        # Assert
+        assert results.results == [NonScoredCheckResult("fatal", False, "", "boom")]
+        later_check.run.assert_not_called()
+
+    @pytest.mark.parametrize(("is_fatal", "result"), [(False, False), (True, True)])
+    @patch("grader.grader.create_checks")
+    def test_21_non_fatal_or_passing_check_continues(
+        self, mock_create_checks: MagicMock, is_fatal: bool, result: bool
+    ) -> None:
+        """Test that a non-fatal failing check, or a passing fatal check, does not stop grading."""
+        # Arrange
+        sample_config_path = str(Path("config", "full_single_point.json"))
+
+        check = self._nonscored_check("nonscored", is_fatal=is_fatal, result=result)
+        later_check = MagicMock()
+        later_check.run.return_value = "later_result"
+        mock_create_checks.return_value = ([check, later_check], [])
+
+        grader = Grader(config_path=sample_config_path, logger=MagicMock())
+
+        # Act
+        with tempfile.TemporaryDirectory() as sample_project_path:
+            results = grader.grade(sample_project_path, "student_id")
+
+        # Assert
+        assert results.results == [NonScoredCheckResult("nonscored", result, "", ""), "later_result"]

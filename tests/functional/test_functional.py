@@ -1,5 +1,6 @@
 """Module for functional tests of the grader."""
 
+import json
 import os
 import shutil
 import zipfile
@@ -371,6 +372,27 @@ class TestVariousConfigsOnSampleProject(BaseFunctionalTestWithSampleProject):
         assert is_score_correct(expected_score=3, target_check="type-hints", grader_output=run_result.stdout)
         assert is_score_correct(expected_score=5, target_check="coverage", grader_output=run_result.stdout)
         assert is_score_correct(expected_score=1, target_check="requirements", grader_output=run_result.stdout)
+
+    def test_07_fatal_check_failure_stops_grading(self, tmp_path: Path) -> None:
+        """Verify that a failing fatal check is the only reported result and the remaining checks are skipped."""
+        # Arrange
+        config = {
+            "checks": [
+                {"name": "file", "is_venv_required": False, "is_fatal": True, "file_name": "does_not_exist.txt"},
+                {"name": "structure", "is_venv_required": False, "structure_file": "config/project_structure.json"},
+            ]
+        }
+        config_path = tmp_path / "fatal.json"
+        config_path.write_text(json.dumps(config), encoding="utf-8")
+        command = build_command(project_path=self.clone_path, config_file=str(config_path))
+
+        # Act
+        run_result = run(command)
+
+        # Assert
+        assert run_result.returncode == 0, run_result.stdout
+        assert is_non_scored_check_correct(expected_result=False, target_check="file", grader_output=run_result.stdout)
+        assert "Check: structure" not in run_result.stdout, "Check after the fatal failure should not run"
 
 
 class TestRemoteTests(BaseFunctionalTestWithSampleProject):

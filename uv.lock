@@ -325,6 +325,11 @@ wheels = [
 ]
 
 [[package]]
+name = "cosimche"
+version = "1.1.0"
+source = { git = "https://github.com/fmipython/cosimche.git?rev=v1.1.0#ea586dd576b2160a5550275d0e78146839b0d2ad" }
+
+[[package]]
 name = "coverage"
 version = "7.16.0"
 source = { registry = "https://pypi.org/simple" }
@@ -1027,10 +1032,11 @@ wheels = [
 
 [[package]]
 name = "pygrader"
-version = "2.3.0"
+version = "2.4.0"
 source = { editable = "." }
 dependencies = [
     { name = "complexipy" },
+    { name = "cosimche" },
     { name = "dotenv" },
     { name = "py-cove" },
     { name = "pylint" },
@@ -1063,6 +1069,7 @@ grader-runtime = [
 [package.metadata]
 requires-dist = [
     { name = "complexipy", specifier = ">=8.0.0" },
+    { name = "cosimche", git = "https://github.com/fmipython/cosimche.git?rev=v1.1.0" },
     { name = "dotenv", specifier = ">=0.9.9" },
     { name = "py-cove", git = "https://github.com/lyubolp/py-cove?rev=v1.4.0" },
     { name = "pylint", specifier = ">=4.0.8" },

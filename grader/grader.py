@@ -7,7 +7,7 @@ from pathlib import Path
 
 import grader.utils.constants as const
 from grader.checks.abstract_check import AbstractCheck, NonScoredCheck, ScoredCheck
-from grader.checks.checks_factory import create_checks
+from grader.checks.checks_factory import create_checks, create_group_checks
 from grader.exceptions import (
     CheckError,
     InvalidCheckError,
@@ -102,6 +102,34 @@ class Grader:
 
         return GradingResult(run_id, total_score, max_score, scores)
 
+    def run_group_checks(self, submissions: list[tuple[str, str]]) -> list[list[CheckResult]]:
+        """
+        Run the checks that compare submissions with each other.
+
+        :param submissions: The run ID and project root of each submission.
+        :raises InvalidConfigError: If the configuration of the checks is invalid.
+        :raises InvalidCheckError: If a selected check is not in the configuration.
+        :return: The check results of each submission, in the order the submissions were given.
+        """
+        results: list[list[CheckResult]] = [[] for _ in submissions]
+        checks = create_group_checks(self.__config, self.__selected_checks)
+
+        if checks and len(submissions) < 2:
+            self.__logger.warning("Skipping %s: at least two submissions are needed", ", ".join(c.name for c in checks))
+            return results
+
+        for check in checks:
+            try:
+                check_results = check.run(submissions)
+            except CheckError as error:
+                self.__logger.error("Check failed: %s", error)
+                check_results = [NonScoredCheckResult(check.name, False, "", str(error)) for _ in submissions]
+
+            for submission_results, check_result in zip(results, check_results, strict=True):
+                submission_results.append(check_result)
+
+        return results
+
     def __run_checks(self, project_root: str) -> list[CheckResult]:
         """
         Run all checks against a project and return their results.
@@ -113,7 +141,20 @@ class Grader:
             self.__config, project_root, selected_checks=self.__selected_checks
         )
 
-        scores = [self.__run_check(check) for check in non_venv_checks]
+        scores = []
+        for check in non_venv_checks:
+            check_result = self.__run_check(check)
+
+            # TODO - Not really a fan of this, but for now can't think of a better way to do it
+            if (
+                isinstance(check_result, NonScoredCheckResult)
+                and isinstance(check, NonScoredCheck)
+                and check.is_fatal
+                and check_result.result is False
+            ):
+                return [check_result]
+
+            scores.append(check_result)
 
         if self.__is_skipping_venv_creation or len(venv_checks) == 0:
             return scores
@@ -125,8 +166,19 @@ class Grader:
             is_keeping_venv_after_run=self.__is_keeping_venv,
             **venv_config,
         ):
-            scores += [self.__run_check(check) for check in venv_checks]
+            for check in venv_checks:
+                check_result = self.__run_check(check)
 
+                # TODO - Not really a fan of this, but for now can't think of a better way to do it
+                if (
+                    isinstance(check_result, NonScoredCheckResult)
+                    and isinstance(check, NonScoredCheck)
+                    and check.is_fatal
+                    and check_result.result is False
+                ):
+                    return [check_result]
+
+                scores.append(check_result)
         return scores
 
     def __run_check(self, check: AbstractCheck) -> CheckResult:

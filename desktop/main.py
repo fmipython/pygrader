@@ -5,6 +5,7 @@ Calls all the checks, and stores their results.
 """
 
 import glob
+import logging
 import re
 import shutil
 import zipfile
@@ -15,6 +16,7 @@ from desktop.cli import get_args
 from desktop.utils import DEFAULT_RUN_ID_PATTERN, extract_run_id_from_path
 from grader.exceptions import GraderError
 from grader.grader import Grader
+from grader.models.check_result import CheckResult
 from grader.utils.files import is_path_zip, unzip_archive
 from grader.utils.logger import setup_logger
 from grader.utils.results_reporter import (
@@ -90,6 +92,33 @@ def resolve_project_root(path: str) -> str:
     return project_root
 
 
+def collect_submissions(
+    paths: list[str], student_id: str, run_id_pattern: str, logger: logging.Logger
+) -> list[tuple[str, str]]:
+    """
+    Resolve each path to a run ID and a directory to grade, leaving out the ones that cannot be resolved.
+
+    :param paths: The paths to the project directories or zip archives.
+    :param student_id: The run ID to use when there is only one path.
+    :param run_id_pattern: Regex extracting the run ID from each path when there are several.
+    :param logger: The logger for the paths that cannot be resolved.
+    :return: The run ID and project root of each submission.
+    """
+    submissions = []
+
+    for path in paths:
+        try:
+            project_root = resolve_project_root(path)
+        except (OSError, zipfile.BadZipFile) as error:
+            logger.error("Could not resolve project root for %s: %s", path, error)
+            continue
+
+        run_id = extract_run_id_from_path(path, run_id_pattern) if len(paths) > 1 else student_id
+        submissions.append((run_id, project_root))
+
+    return submissions
+
+
 def run_grader() -> int:
     """Run the grader application."""
     args = get_args()
@@ -122,18 +151,18 @@ def run_grader() -> int:
 
     reporter = build_reporter(args["report_format"], is_verbose=args["verbosity"] >= 1)
 
-    has_failure = False
+    submissions = collect_submissions(matched_paths, args["student_id"], run_id_pattern, logger)
+    has_failure = len(submissions) < len(matched_paths)
 
-    for path in matched_paths:
-        try:
-            project_root = resolve_project_root(path)
-        except (OSError, zipfile.BadZipFile) as error:
-            logger.error("Could not resolve project root for %s: %s", path, error)
-            has_failure = True
-            continue
+    # Run first, so a submission that later fails its own grading is still compared with the others
+    group_results: list[list[CheckResult]] = [[] for _ in submissions]
+    try:
+        group_results = grader.run_group_checks(submissions)
+    except GraderError as error:
+        logger.error("Group checks failed: %s", error)
+        has_failure = True
 
-        run_id: str = extract_run_id_from_path(path, run_id_pattern) if is_batch else args["student_id"]
-
+    for index, (run_id, project_root) in enumerate(submissions):
         try:
             grade = grader.grade(project_root, run_id)
 
@@ -142,6 +171,7 @@ def run_grader() -> int:
             has_failure = True
             continue
 
+        grade.results.extend(group_results[index])
         reporter.add_result(grade)
 
     # TODO - Add output to a file

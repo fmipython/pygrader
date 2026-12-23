@@ -1,5 +1,12 @@
 # pygrader
 
+## 2.4.0
+
+- Add `file` check, which fails if a given file is missing from the project
+- Fatal non-scored checks now stop execution
+- Add `similarity` check, which compares all submissions in a batch and fails those that are too similar. It is the first
+  "group" check: it runs once over all submissions, and its results are added to each submission's report
+
 ## 2.3.0
 
 - Run ID pattern for batch grading is now configurable via `--run-id-pattern` or the `run_id_pattern` config key

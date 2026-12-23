@@ -1,12 +1,13 @@
 """Factory for creating the checks objects."""
 
-from grader.checks.abstract_check import AbstractCheck
+from grader.checks.abstract_check import AbstractCheck, GroupCheck
 from grader.checks.complexity_check import ComplexityCheck
 from grader.checks.coverage_check import CoverageCheck
 from grader.checks.file_check import FileCheck
 from grader.checks.pylint_check import PylintCheck
 from grader.checks.requirements_check import RequirementsCheck
 from grader.checks.run_tests_check import RunTestsCheck
+from grader.checks.similarity_check import SimilarityCheck
 from grader.checks.spec_check import SpecCheck
 from grader.checks.structure_check import StructureCheck
 from grader.checks.type_hints_check import TypeHintsCheck
@@ -25,12 +26,18 @@ NAME_TO_CHECK: dict[str, type[AbstractCheck]] = {
     "file": FileCheck,
 }
 
+NAME_TO_GROUP_CHECK: dict[str, type[GroupCheck]] = {
+    "similarity": SimilarityCheck,
+}
+
 
 def create_checks(
     config: dict, project_root: str, selected_checks: list[str] | None = None
 ) -> tuple[list[AbstractCheck], list[AbstractCheck]]:
     """
     Build two lists, containing the non-venv checks and the venv checks.
+
+    Group checks are left out, see create_group_checks.
 
     :param config: The configuration dictionary.
     :type config: dict
@@ -43,13 +50,7 @@ def create_checks(
     :return: A tuple containing the non-venv checks and the venv checks.
     :rtype: tuple[list[AbstractCheck], list[AbstractCheck]]
     """
-    if "checks" not in config:
-        raise InvalidConfigError("No checks found in the configuration file")
-
-    checks: list[dict] = config["checks"]
-
-    if selected_checks is not None:
-        checks = __filter_checks(checks, selected_checks)
+    checks = __get_checks(config, selected_checks)
 
     global_env = config.get("environment", {}).get("variables", {})
 
@@ -58,6 +59,9 @@ def create_checks(
 
     expected_keys = {"name", "is_venv_required"}
     for check in checks:
+        if check.get("name") in NAME_TO_GROUP_CHECK:
+            continue
+
         created_check = __create_check(project_root, expected_keys, check, global_env)
 
         is_venv = check.get("is_venv_required", False)
@@ -67,6 +71,50 @@ def create_checks(
             non_venv_checks.append(created_check)
 
     return non_venv_checks, venv_checks
+
+
+def create_group_checks(config: dict, selected_checks: list[str] | None = None) -> list[GroupCheck]:
+    """
+    Build the checks that run over all submissions at once.
+
+    :param config: The configuration dictionary.
+    :param selected_checks: If provided, only checks whose "name" is in this list are built.
+    :raises InvalidConfigError: If there are no checks in the configuration, or a group check requires a venv.
+    :raises InvalidCheckError: If a requested check is not in the config.
+    :return: The group checks, in their original order.
+    """
+    group_checks = []
+    for check in __get_checks(config, selected_checks):
+        if check.get("name") not in NAME_TO_GROUP_CHECK:
+            continue
+
+        options = {**check}
+        name = options.pop("name")
+        if options.pop("is_venv_required", False):
+            raise InvalidConfigError(f"The {name} check cannot run in a virtual environment")
+
+        group_checks.append(NAME_TO_GROUP_CHECK[name](name, **options))
+
+    return group_checks
+
+
+def __get_checks(config: dict, selected_checks: list[str] | None) -> list[dict]:
+    """
+    Get the check configurations that should be built.
+
+    :param config: The configuration dictionary.
+    :param selected_checks: If provided, only checks whose "name" is in this list are returned.
+    :raises InvalidConfigError: If no checks are found in the configuration file.
+    :raises InvalidCheckError: If a requested check is not in the config.
+    :return: The list of check configurations.
+    """
+    if "checks" not in config:
+        raise InvalidConfigError("No checks found in the configuration file")
+
+    if selected_checks is None:
+        return config["checks"]
+
+    return __filter_checks(config["checks"], selected_checks)
 
 
 def __filter_checks(checks: list[dict], selected_checks: list[str]) -> list[dict]:

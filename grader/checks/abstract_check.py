@@ -10,7 +10,7 @@ import math
 from abc import ABC, abstractmethod
 
 from grader.exceptions import CheckError
-from grader.models.check_result import CheckResult
+from grader.models.check_result import CheckResult, NonScoredCheckResult
 from grader.utils.external_resources import Resource
 from grader.utils.logger import VERBOSE
 from grader.utils.virtual_environment import VirtualEnvironment
@@ -193,3 +193,33 @@ class NonScoredCheck(AbstractCheck[bool]):
     def is_fatal(self) -> bool:
         """Return True if the check failing is fatal, False otherwise."""
         return self._is_fatal
+
+
+class GroupCheck(ABC):
+    """Group checks run once over all submissions, but produce a separate result for each of them."""
+
+    def __init__(self, name: str):
+        """
+        Initialize the group check.
+
+        :param name: The name of the check.
+        """
+        self._name = name
+
+    @property
+    def name(self) -> str:
+        """Return the name of the check."""
+        return self._name
+
+    @abstractmethod
+    def run(self, submissions: list[tuple[str, str]]) -> list[NonScoredCheckResult]:
+        """
+        Execute the check.
+
+        :param submissions: The run ID and project root of each submission.
+        :returns: The result of each submission, in the order they were given.
+        """
+
+    def _pre_run(self) -> None:
+        """Log that the check is starting."""
+        logger.log(VERBOSE, "Running %s", self.name)

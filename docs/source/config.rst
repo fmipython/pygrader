@@ -107,12 +107,13 @@ check's own section is rejected and makes the run fail.
     - ``structure`` - Validates project file structure
     - ``spec`` - Grades the project against a markdown specification using an LLM
     - ``complexity`` - Fails if any function exceeds a cognitive complexity threshold (via complexipy)
+    - ``similarity`` - Fails submissions that are too similar to another one in the same batch (via cosimche)
     - ``file`` - Validates presence of a given file in the project
 
-``max_points`` (required for all checks except ``structure``, ``complexity`` and ``file``)
+``max_points`` (required for all checks except ``structure``, ``complexity``, ``file`` and ``similarity``)
     The maximum score that can be awarded for this check.
     Can be an integer or float value.
-    The ``structure``, ``complexity`` and ``file`` checks are pass/fail and do not accept this field.
+    The ``structure``, ``complexity``, ``file`` and ``similarity`` checks are pass/fail and do not accept this field.
 
     The ``pylint``, ``coverage`` and ``type-hints`` checks award points in steps: the tool's
     result (pylint score 0-10, coverage 0-100%, type-hinted lines 0-100%) is split into
@@ -304,6 +305,34 @@ Example:
         "name": "complexity",
         "is_venv_required": false,
         "max_complexity": 15
+    }
+
+Similarity Check
+""""""""""""""""
+
+Compares the source files of every pair of submissions in a batch (glob ``project_root``) with
+`cosimche <https://github.com/fmipython/cosimche>`_. Test files are excluded. With fewer than
+two submissions the check is skipped with a warning.
+
+Unlike the other checks, it runs once for all submissions and adds a result to each of them. It accepts only ``name``,
+``is_venv_required`` (must be ``false``) and the property below.
+
+``max_similarity`` (optional)
+    The highest similarity, from 0 to 1, to any other submission that still passes. Identifier names are ignored, so
+    renamed copies are caught. Default: ``0.9``. Submissions of a narrow assignment are naturally similar, so tune this
+    to the assignment, and read the reported pairs before drawing conclusions.
+
+With ``-v``, the report lists the run ids and scores of the submissions above the limit, or of the closest one if there
+are none. Remove them before sharing a report with students.
+
+Example:
+
+.. code-block:: json
+
+    {
+        "name": "similarity",
+        "is_venv_required": false,
+        "max_similarity": 0.9
     }
 
 Type Hints and Coverage Checks

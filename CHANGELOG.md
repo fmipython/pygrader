@@ -1,5 +1,9 @@
 # pygrader
 
+## 2.4.1
+
+- Add performance benchmark tests
+
 ## 2.4.0
 
 - Add `file` check, which fails if a given file is missing from the project

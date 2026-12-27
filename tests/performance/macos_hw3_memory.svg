@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 374" width="760" height="374" font-family="system-ui, -apple-system, Helvetica, Arial, sans-serif" fill="#191919">
+<title>Average memory usage per check</title><rect width="760" height="374" fill="#fff"/>
+<text x="30" y="38" font-size="20" font-weight="600">Average memory usage per check</text><text x="30" y="60" font-size="13" fill="#666">Homework 3 batch on macOS, single run, resident memory of the whole process tree</text>
+<path d="M180.0 80V308" stroke="#999"/><text x="180.0" y="326" font-size="12" fill="#666" text-anchor="middle">0 MB</text>
+<path d="M305.0 80V308" stroke="#e5e5e5"/><text x="305.0" y="326" font-size="12" fill="#666" text-anchor="middle">50 MB</text>
+<path d="M430.0 80V308" stroke="#e5e5e5"/><text x="430.0" y="326" font-size="12" fill="#666" text-anchor="middle">100 MB</text>
+<path d="M555.0 80V308" stroke="#e5e5e5"/><text x="555.0" y="326" font-size="12" fill="#666" text-anchor="middle">150 MB</text>
+<path d="M680.0 80V308" stroke="#e5e5e5"/><text x="680.0" y="326" font-size="12" fill="#666" text-anchor="middle">200 MB</text>
+<text x="168" y="105" font-size="14" text-anchor="end">Total</text><path d="M180 91H463.0q4 0 4 4v10q0 4 -4 4H180Z" fill="#257de0"><title>Total: 114.8 MB</title></path><text x="473.0" y="104" font-size="12">114.8</text>
+<text x="168" y="137" font-size="14" text-anchor="end">Pylint</text><path d="M180 123H392.2q4 0 4 4v10q0 4 -4 4H180Z" fill="#257de0"><title>Pylint: 86.5 MB</title></path><text x="402.2" y="136" font-size="12">86.5</text>
+<text x="168" y="169" font-size="14" text-anchor="end">Type hints</text><path d="M180 155H392.2q4 0 4 4v10q0 4 -4 4H180Z" fill="#257de0"><title>Type hints: 86.5 MB</title></path><text x="402.2" y="168" font-size="12">86.5</text>
+<text x="168" y="201" font-size="14" text-anchor="end">Structure*</text><path d="M180 187H279.5q4 0 4 4v10q0 4 -4 4H180Z" fill="#257de0"><title>Structure: 41.4 MB</title></path><text x="289.5" y="200" font-size="12">41.4</text>
+<text x="168" y="233" font-size="14" text-anchor="end">Tests</text><path d="M180 219H383.0q4 0 4 4v10q0 4 -4 4H180Z" fill="#257de0"><title>Tests: 82.8 MB</title></path><text x="393.0" y="232" font-size="12">82.8</text>
+<text x="168" y="265" font-size="14" text-anchor="end">Complexity*</text><path d="M180 251H279.8q4 0 4 4v10q0 4 -4 4H180Z" fill="#257de0"><title>Complexity: 41.5 MB</title></path><text x="289.8" y="264" font-size="12">41.5</text>
+<text x="168" y="297" font-size="14" text-anchor="end">Virtual environment</text><path d="M180 283H555.2q4 0 4 4v10q0 4 -4 4H180Z" fill="#257de0"><title>Virtual environment: 151.7 MB</title></path><text x="565.2" y="296" font-size="12">151.7</text>
+<text x="30" y="360" font-size="12" fill="#666">* Runs for under 0.1 s in the whole batch, too short to sample: mostly reflects the grader process itself.</text></svg>

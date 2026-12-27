@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 438" width="760" height="438" font-family="system-ui, -apple-system, Helvetica, Arial, sans-serif" fill="#191919">
+<title>Average memory usage per check</title><rect width="760" height="438" fill="#fff"/>
+<text x="30" y="38" font-size="20" font-weight="600">Average memory usage per check</text><text x="30" y="60" font-size="13" fill="#666">pygrader itself on macOS, resident memory of the whole process tree</text>
+<path d="M180.0 80V372" stroke="#999"/><text x="180.0" y="390" font-size="12" fill="#666" text-anchor="middle">0 MB</text>
+<path d="M280.0 80V372" stroke="#e5e5e5"/><text x="280.0" y="390" font-size="12" fill="#666" text-anchor="middle">50 MB</text>
+<path d="M380.0 80V372" stroke="#e5e5e5"/><text x="380.0" y="390" font-size="12" fill="#666" text-anchor="middle">100 MB</text>
+<path d="M480.0 80V372" stroke="#e5e5e5"/><text x="480.0" y="390" font-size="12" fill="#666" text-anchor="middle">150 MB</text>
+<path d="M580.0 80V372" stroke="#e5e5e5"/><text x="580.0" y="390" font-size="12" fill="#666" text-anchor="middle">200 MB</text>
+<path d="M680.0 80V372" stroke="#e5e5e5"/><text x="680.0" y="390" font-size="12" fill="#666" text-anchor="middle">250 MB</text>
+<text x="168" y="105" font-size="14" text-anchor="end">Total</text><path d="M180 91H566.6q4 0 4 4v10q0 4 -4 4H180Z" fill="#257de0"><title>Total: 195.3 MB</title></path><text x="576.6" y="104" font-size="12">195.3</text>
+<text x="168" y="137" font-size="14" text-anchor="end">Requirements*</text><path d="M180 123H273.6q4 0 4 4v10q0 4 -4 4H180Z" fill="#257de0"><title>Requirements: 48.8 MB</title></path><text x="283.6" y="136" font-size="12">48.8</text>
+<text x="168" y="169" font-size="14" text-anchor="end">Pylint</text><path d="M180 155H586.0q4 0 4 4v10q0 4 -4 4H180Z" fill="#257de0"><title>Pylint: 205.0 MB</title></path><text x="596.0" y="168" font-size="12">205.0</text>
+<text x="168" y="201" font-size="14" text-anchor="end">Type hints</text><path d="M180 187H458.4q4 0 4 4v10q0 4 -4 4H180Z" fill="#257de0"><title>Type hints: 141.2 MB</title></path><text x="468.4" y="200" font-size="12">141.2</text>
+<text x="168" y="233" font-size="14" text-anchor="end">Coverage</text><path d="M180 219H609.8q4 0 4 4v10q0 4 -4 4H180Z" fill="#257de0"><title>Coverage: 216.9 MB</title></path><text x="619.8" y="232" font-size="12">216.9</text>
+<text x="168" y="265" font-size="14" text-anchor="end">Structure*</text><path d="M180 251H273.6q4 0 4 4v10q0 4 -4 4H180Z" fill="#257de0"><title>Structure: 48.8 MB</title></path><text x="283.6" y="264" font-size="12">48.8</text>
+<text x="168" y="297" font-size="14" text-anchor="end">Complexity*</text><path d="M180 283H274.4q4 0 4 4v10q0 4 -4 4H180Z" fill="#257de0"><title>Complexity: 49.2 MB</title></path><text x="284.4" y="296" font-size="12">49.2</text>
+<text x="168" y="329" font-size="14" text-anchor="end">File*</text><path d="M180 315H274.4q4 0 4 4v10q0 4 -4 4H180Z" fill="#257de0"><title>File: 49.2 MB</title></path><text x="284.4" y="328" font-size="12">49.2</text>
+<text x="168" y="361" font-size="14" text-anchor="end">Virtual environment</text><path d="M180 347H496.2q4 0 4 4v10q0 4 -4 4H180Z" fill="#257de0"><title>Virtual environment: 160.1 MB</title></path><text x="506.2" y="360" font-size="12">160.1</text>
+<text x="30" y="424" font-size="12" fill="#666">* Runs for about 11 ms or less, below the 100 ms sampling interval: mostly reflects the grader process itself.</text></svg>

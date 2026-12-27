@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 440" width="760" height="440" font-family="system-ui, -apple-system, Helvetica, Arial, sans-serif" fill="#191919">
+<title>Share of pygrader run time per check, homework 3</title><rect width="760" height="440" fill="#fff"/>
+<text x="30" y="38" font-size="20" font-weight="600">Where the time goes in a pygrader run</text>
+<text x="30" y="60" font-size="13" fill="#666">Homework 3 batch on macOS, single run, time as % of the 394.6 s total</text>
+<path d="M210 250L210.00 90.00A160 160 0 0 1 270.65 398.06Z" fill="#257de0" stroke="#fff" stroke-width="2"><title>Virtual environment: 172.876 s (43.8%)</title></path>
+<rect x="430" y="148" width="14" height="14" rx="3" fill="#257de0"/><text x="454" y="160" font-size="15">Virtual environment</text><text x="660" y="160" font-size="15" font-weight="600" text-anchor="end">43.8%</text><text x="730" y="160" font-size="13" fill="#666" text-anchor="end">172.876 s</text>
+<path d="M210 250L270.65 398.06A160 160 0 0 1 93.77 359.96Z" fill="#f47230" stroke="#fff" stroke-width="2"><title>Type hints: 75.477 s (19.1%)</title></path>
+<rect x="430" y="184" width="14" height="14" rx="3" fill="#f47230"/><text x="454" y="196" font-size="15">Type hints</text><text x="660" y="196" font-size="15" font-weight="600" text-anchor="end">19.1%</text><text x="730" y="196" font-size="13" fill="#666" text-anchor="end">75.477 s</text>
+<path d="M210 250L93.77 359.96A160 160 0 0 1 50.09 244.77Z" fill="#00b894" stroke="#fff" stroke-width="2"><title>Pylint: 49.636 s (12.6%)</title></path>
+<rect x="430" y="220" width="14" height="14" rx="3" fill="#00b894"/><text x="454" y="232" font-size="15">Pylint</text><text x="660" y="232" font-size="15" font-weight="600" text-anchor="end">12.6%</text><text x="730" y="232" font-size="13" fill="#666" text-anchor="end">49.636 s</text>
+<path d="M210 250L50.09 244.77A160 160 0 0 1 209.01 90.00Z" fill="#008a17" stroke="#fff" stroke-width="2"><title>Tests: 96.206 s (24.4%)</title></path>
+<rect x="430" y="256" width="14" height="14" rx="3" fill="#008a17"/><text x="454" y="268" font-size="15">Tests</text><text x="660" y="268" font-size="15" font-weight="600" text-anchor="end">24.4%</text><text x="730" y="268" font-size="13" fill="#666" text-anchor="end">96.206 s</text>
+<path d="M210 250L209.01 90.00A160 160 0 0 1 210.00 90.00Z" fill="#999999"><title>Other: 0.388 s (0.1%)</title></path>
+<rect x="430" y="292" width="14" height="14" rx="3" fill="#999999"/><text x="454" y="304" font-size="15">Other</text><text x="660" y="304" font-size="15" font-weight="600" text-anchor="end">0.1%</text><text x="730" y="304" font-size="13" fill="#666" text-anchor="end">0.388 s</text>
+<text x="430" y="340" font-size="12" fill="#666">Other: Structure, Complexity</text><text x="430" y="356" font-size="12" fill="#666">and grader overhead</text></svg>

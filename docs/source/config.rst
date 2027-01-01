@@ -120,6 +120,30 @@ check's own section is rejected and makes the run fail.
     ``ceil(max_points) + 1`` equal regions, awarding ``0, step, 2 * step, ..., max_points``
     with ``step = max_points / ceil(max_points)``. For example, ``"max_points": 2`` awards
     ``0``, ``1`` or ``2``, while ``"max_points": 1.5`` awards ``0``, ``0.75`` or ``1.5``.
+    This means that with ``max_points`` of ``1`` or less, the check awards either nothing or full
+    marks. Use ``steps`` to change that.
+
+``steps`` (optional, only for ``pylint``, ``coverage`` and ``type-hints``)
+    Controls how the tool's result is turned into points. Must be a non-negative integer.
+
+    - Not set (or ``null``): the amount of steps is derived from ``max_points``, as described above.
+    - ``0``: no steps, the points are proportional to the result. For example, 73% coverage with
+      ``"max_points": 2`` awards ``1.46``.
+    - ``N``: the points are awarded in ``N`` equal steps. The result is split into ``N + 1`` equal
+      regions, awarding ``0, max_points / N, 2 * max_points / N, ..., max_points``.
+
+    Scores are rounded to 2 decimal places.
+
+    Example, awarding ``0``, ``0.1``, ``0.2``, ``0.3``, ``0.4`` or ``0.5`` points:
+
+    .. code-block:: json
+
+        {
+            "name": "coverage",
+            "max_points": 0.5,
+            "steps": 5,
+            "is_venv_required": true
+        }
 
 ``is_venv_required`` (required)
     Boolean indicating if the check should be run within a virtual environment.
@@ -211,6 +235,31 @@ Pylint Check
             "max_points": 3,
             "is_venv_required": true,
             "pylintrc_path": "${{config_dir}}/2024.pylintrc"
+        }
+
+Coverage Check
+""""""""""""""
+
+``ignored_files`` (optional)
+    Array of files and directories that do not count towards the coverage, such as GUI code or an
+    entry point that is not meant to be tested. Entries are glob patterns, relative to the project
+    root. Ignoring a directory ignores everything in it. Default: ``[]``.
+
+    - ``main.py`` only matches the file in the project root, use ``**/main.py`` to match it anywhere
+    - Entries that match nothing are skipped
+    - If no source files are left, the check fails with 0 points
+
+    The project's tests are never counted, so there is no need to list them.
+
+    Example:
+
+    .. code-block:: json
+
+        {
+            "name": "coverage",
+            "max_points": 5,
+            "is_venv_required": true,
+            "ignored_files": ["main.py", "src/gui", "**/*_view.py"]
         }
 
 Tests Check

@@ -9,7 +9,7 @@ import logging
 import math
 from abc import ABC, abstractmethod
 
-from grader.exceptions import CheckError
+from grader.exceptions import CheckError, InvalidConfigError
 from grader.models.check_result import CheckResult, NonScoredCheckResult
 from grader.utils.external_resources import Resource
 from grader.utils.logger import VERBOSE
@@ -116,6 +116,7 @@ class ScoredCheck(AbstractCheck[float]):
         is_venv_requred: bool = False,
         env_vars: dict[str, str] | None = None,
         assets: list[str] | None = None,
+        steps: int | None = None,
     ):
         """
         Initialize the scored check.
@@ -126,9 +127,17 @@ class ScoredCheck(AbstractCheck[float]):
         :param is_venv_requred: Whether a virtual environment is required.
         :param env_vars: Optional environment variables for the check.
         :param assets: Optional list of resource sources (paths, URLs or Cove URIs) for the check.
+        :param steps: How many steps the points are awarded in, see _translate_score.
+        :raises InvalidConfigError: If steps is not a non-negative integer.
         """
         super().__init__(name, project_root, is_venv_requred, env_vars, assets)
+
+        # bool is a subclass of int, but true/false are not valid amounts of steps
+        if steps is not None and (not isinstance(steps, int) or isinstance(steps, bool) or steps < 0):
+            raise InvalidConfigError(f"Steps for {name} check must be a non-negative integer, got {steps!r}")
+
         self._max_points = max_points
+        self._steps = steps
 
     @property
     def max_points(self) -> float:
@@ -137,10 +146,11 @@ class ScoredCheck(AbstractCheck[float]):
 
     def _translate_score(self, value: float, value_max: float) -> float:
         """
-        Split ``[0, value_max]`` into equal regions and award points based on the region ``value`` falls in.
+        Translate the raw value of a tool into points, based on the configured amount of steps.
 
-        There are ``ceil(max_points) + 1`` regions, awarding ``0, step, 2 * step, ..., max_points``
-        where ``step = max_points / ceil(max_points)``. For an integer ``max_points`` the step is 1.
+        - ``None``: the amount of steps is derived from the max points
+        - ``0``: the points are proportional to the value
+        - ``N``: the points are awarded in ``N`` equal steps
 
         :param value: The raw value produced by the tool (e.g. pylint score, coverage percentage).
         :param value_max: The maximum raw value the tool can produce.
@@ -150,6 +160,30 @@ class ScoredCheck(AbstractCheck[float]):
         if self._max_points == -1:
             raise CheckError(f"Max points for {self.name} check is set to -1")
 
+        if self._steps is None:
+            return self.__translate_by_max_points(value, value_max)
+
+        fraction = min(max(value / value_max, 0), 1)
+
+        if self._steps > 0:
+            # N steps need N + 1 regions, as the first region awards 0 points.
+            # The rounding keeps float errors from pushing a value on a boundary into the lower region.
+            region = math.floor(round(fraction * (self._steps + 1), 9))
+            fraction = min(region / self._steps, 1)
+
+        return self._max_points if fraction == 1 else round(fraction * self._max_points, 2)
+
+    def __translate_by_max_points(self, value: float, value_max: float) -> float:
+        """
+        Split ``[0, value_max]`` into equal regions and award points based on the region ``value`` falls in.
+
+        There are ``ceil(max_points) + 1`` regions, awarding ``0, step, 2 * step, ..., max_points``
+        where ``step = max_points / ceil(max_points)``. For an integer ``max_points`` the step is 1.
+
+        :param value: The raw value produced by the tool (e.g. pylint score, coverage percentage).
+        :param value_max: The maximum raw value the tool can produce.
+        :return: The translated score.
+        """
         region_count = math.ceil(self._max_points)
         points_per_region = self._max_points / region_count if region_count else 0
 

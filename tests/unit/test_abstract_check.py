@@ -1,11 +1,12 @@
 """Unit tests for the AbstractCheck class in the abstract_check module."""
 
+from typing import Any
 from unittest.mock import MagicMock, call, patch
 
 import pytest
 
 from grader.checks.abstract_check import AbstractCheck, ScoredCheck
-from grader.exceptions import CheckError
+from grader.exceptions import CheckError, InvalidConfigError
 from grader.models.check_result import CheckResult, ScoredCheckResult
 
 
@@ -108,3 +109,53 @@ class TestScoredCheckTranslateScore:
 
         with pytest.raises(CheckError):
             check._translate_score(50, 100)  # pylint: disable=protected-access
+
+    @pytest.mark.parametrize(
+        ("max_points", "steps", "value", "expected"),
+        [
+            # 5 steps -> 6 regions of ~16.67, awarding 0, 0.1, ..., 0.5
+            (0.5, 5, 0, 0),
+            (0.5, 5, 16, 0),
+            (0.5, 5, 17, 0.1),
+            (0.5, 5, 50, 0.3),
+            (0.5, 5, 83, 0.4),
+            (0.5, 5, 84, 0.5),
+            (0.5, 5, 100, 0.5),
+            # 1 step -> all or nothing, regardless of max points
+            (5, 1, 49, 0),
+            (5, 1, 50, 5),
+            # 0 steps -> proportional
+            (0.5, 0, 0, 0),
+            (0.5, 0, 50, 0.25),
+            (2, 0, 73, 1.46),
+            (2, 0, 100, 2),
+            (0.125, 0, 100, 0.125),
+        ],
+    )
+    def test_04_translate_score_with_steps(self, max_points: float, steps: int, value: float, expected: float) -> None:
+        """Test that the steps control how the points are awarded."""
+        check = DummyScoredCheck("dummy", max_points, "dummy", steps=steps)
+
+        assert check._translate_score(value, 100) == expected  # pylint: disable=protected-access
+
+    @pytest.mark.parametrize("steps", [1, 2, 5, 9, 200])
+    def test_05_translate_score_step_boundaries(self, steps: int) -> None:
+        """Test that each region starts exactly at its boundary, even for tools with a small maximum value."""
+        check = DummyScoredCheck("dummy", steps, "dummy", steps=steps)
+
+        for region in range(steps + 1):
+            score = check._translate_score(region / (steps + 1), 1)  # pylint: disable=protected-access
+            assert score == region
+
+    def test_06_translate_score_with_steps_negative_max(self) -> None:
+        """Test that max points of -1 raise a CheckError when steps are set."""
+        check = DummyScoredCheck("dummy", -1, "dummy", steps=0)
+
+        with pytest.raises(CheckError):
+            check._translate_score(50, 100)  # pylint: disable=protected-access
+
+    @pytest.mark.parametrize("steps", [-1, 2.5, "5", True])
+    def test_07_invalid_steps(self, steps: Any) -> None:
+        """Test that steps which are not a non-negative integer raise an InvalidConfigError."""
+        with pytest.raises(InvalidConfigError):
+            DummyScoredCheck("dummy", 2, "dummy", steps=steps)

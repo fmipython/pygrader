@@ -1,5 +1,12 @@
 # pygrader
 
+## 2.5.0
+
+- Add optional `steps` key to the `pylint`, `coverage` and `type-hints` checks. It sets the amount of steps the points are
+  awarded in, with `0` making the score proportional. Without it, scoring is unchanged
+- Add optional `ignored_files` key to the `coverage` and `similarity` checks, with files and directories that do not count
+  towards the coverage, or are not compared
+
 ## 2.4.1
 
 - Add performance benchmark tests

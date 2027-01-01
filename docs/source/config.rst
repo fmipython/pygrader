@@ -364,12 +364,17 @@ Compares the source files of every pair of submissions in a batch (glob ``projec
 two submissions the check is skipped with a warning.
 
 Unlike the other checks, it runs once for all submissions and adds a result to each of them. It accepts only ``name``,
-``is_venv_required`` (must be ``false``) and the property below.
+``is_venv_required`` (must be ``false``) and the properties below.
 
 ``max_similarity`` (optional)
     The highest similarity, from 0 to 1, to any other submission that still passes. Identifier names are ignored, so
     renamed copies are caught. Default: ``0.9``. Submissions of a narrow assignment are naturally similar, so tune this
     to the assignment, and read the reported pairs before drawing conclusions.
+
+``ignored_files`` (optional)
+    Array of files and directories that are not compared, such as starter code given to everyone. Entries are glob
+    patterns, relative to the root of each submission, and work the same way as in the ``coverage`` check.
+    Default: ``[]``. A submission with no files left is not compared, and passes with ``Nothing to compare``.
 
 With ``-v``, the report lists the run ids and scores of the submissions above the limit, or of the closest one if there
 are none. Remove them before sharing a report with students.
@@ -381,13 +386,14 @@ Example:
     {
         "name": "similarity",
         "is_venv_required": false,
-        "max_similarity": 0.9
+        "max_similarity": 0.9,
+        "ignored_files": ["starter_code.py", "provided"]
     }
 
-Type Hints and Coverage Checks
-""""""""""""""""""""""""""""""
+Type Hints Check
+""""""""""""""""
 
-The ``type-hints`` and ``coverage`` checks take no options beyond the common properties.
+The ``type-hints`` check takes no options beyond the common properties.
 
 Spec Check
 """"""""""

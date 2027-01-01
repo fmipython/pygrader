@@ -1,10 +1,9 @@
 """Module containing the unit test code coverage check."""
 
 import logging
-from pathlib import Path
 
 from grader.checks.abstract_check import ScoredCheck
-from grader.exceptions import CheckError, InvalidConfigError
+from grader.exceptions import CheckError
 from grader.models.check_result import ScoredCheckResult
 from grader.utils.constants import (
     COVERAGE_PATH,
@@ -13,9 +12,8 @@ from grader.utils.constants import (
     COVERAGE_RUN_ARGS,
     COVERAGE_RUN_PYTEST_ARGS,
 )
-from grader.utils.files import find_all_source_files
+from grader.utils.files import find_all_source_files, remove_ignored_files, validate_ignored_files
 from grader.utils.process import run
-from grader.utils.structure_validator import StructureValidator
 
 logger = logging.getLogger("grader")
 
@@ -49,18 +47,8 @@ class CoverageCheck(ScoredCheck):
         """
         super().__init__(name, max_points, project_root, is_venv_required, env_vars, assets, steps)
 
-        # A plain string is iterable as well, and would be treated as a list of one-character patterns
-        if ignored_files is not None and (
-            not isinstance(ignored_files, list)
-            or any(not isinstance(item, str) or not item or Path(item).is_absolute() for item in ignored_files)
-        ):
-            raise InvalidConfigError(
-                f"ignored_files for {name} check must be a list of paths relative to the project root, "
-                f"got {ignored_files!r}"
-            )
-
         self.__coverage_full_path = str(COVERAGE_PATH)
-        self.__ignored_files = ignored_files or []
+        self.__ignored_files = validate_ignored_files(name, ignored_files)
 
     def run(self) -> ScoredCheckResult:
         """
@@ -106,19 +94,11 @@ class CoverageCheck(ScoredCheck):
         """
         source_files = find_all_source_files(self._project_root)
 
-        if not self.__ignored_files:
-            return source_files
-
-        validator = StructureValidator(name="Ignored files", required=False, patterns=self.__ignored_files)
-        ignored_paths = validator.get_matching_files(self._project_root)
-        # A path is relative to itself, so this covers both ignored files and files in ignored directories
-        remaining_files = [
-            file for file in source_files if not any(Path(file).is_relative_to(ignored) for ignored in ignored_paths)
-        ]
+        remaining_files = remove_ignored_files(source_files, self._project_root, self.__ignored_files)
         logger.debug("Files ignored by coverage: %s", sorted(set(source_files) - set(remaining_files)))
 
         # Without any files as arguments, coverage would report on everything, including the ignored files
-        if not remaining_files:
+        if source_files and not remaining_files:
             raise CheckError("No source files left to check for coverage, after removing the ignored ones")
 
         return remaining_files

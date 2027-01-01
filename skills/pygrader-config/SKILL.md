@@ -73,7 +73,8 @@ to the check's constructor as a keyword argument.
 - **structure** (pass/fail): `structure_file` (required; path, URL or `cove://` JSON item),
   `is_fatal` (bool, stored but not acted on yet).
 - **complexity** (pass/fail): `max_complexity` (default `15`), `is_fatal`.
-- **similarity** (pass/fail, batch runs only): `max_similarity` (default `0.9`). Accepts no other options besides
+- **similarity** (pass/fail, batch runs only): `max_similarity` (default `0.9`), `ignored_files` (same
+  format as in `coverage`, e.g. for starter code given to everyone). Accepts no other options besides
   `is_venv_required: false`.
 - **spec** (LLM grading): the first `assets` entry must be the markdown spec. Optional
   `model`, `base_url` (OpenAI-compatible, default OpenRouter), `api_key_env` (default

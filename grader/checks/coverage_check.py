@@ -12,7 +12,7 @@ from grader.utils.constants import (
     COVERAGE_RUN_ARGS,
     COVERAGE_RUN_PYTEST_ARGS,
 )
-from grader.utils.files import find_all_source_files
+from grader.utils.files import find_all_source_files, remove_ignored_files, validate_ignored_files
 from grader.utils.process import run
 
 logger = logging.getLogger("grader")
@@ -29,6 +29,8 @@ class CoverageCheck(ScoredCheck):
         is_venv_required: bool,
         env_vars: dict[str, str] | None = None,
         assets: list[str] | None = None,
+        steps: int | None = None,
+        ignored_files: list[str] | None = None,
     ):
         """
         Initialize the coverage check.
@@ -39,10 +41,14 @@ class CoverageCheck(ScoredCheck):
         :param is_venv_required: Whether a virtual environment is required.
         :param env_vars: Optional environment variables for the check.
         :param assets: Optional list of resource sources (paths, URLs or Cove URIs) for the check.
+        :param steps: How many steps the points are awarded in. None derives them from max_points, 0 is proportional.
+        :param ignored_files: Glob patterns, relative to the project root, of files and directories to leave out.
+        :raises InvalidConfigError: If ignored_files is not a list of relative glob patterns.
         """
-        super().__init__(name, max_points, project_root, is_venv_required, env_vars, assets)
+        super().__init__(name, max_points, project_root, is_venv_required, env_vars, assets, steps)
 
         self.__coverage_full_path = str(COVERAGE_PATH)
+        self.__ignored_files = validate_ignored_files(name, ignored_files)
 
     def run(self) -> ScoredCheckResult:
         """
@@ -79,9 +85,27 @@ class CoverageCheck(ScoredCheck):
             logger.error("Coverage run failed. stdout: %s. stderr: %s", output.stdout, output.stderr)
             raise CheckError(f"Coverage run failed: {output.stdout}")
 
+    def __find_files_to_report(self) -> list[str]:
+        """
+        Find the source files that count towards the coverage.
+
+        :raises CheckError: If all source files are ignored.
+        :return: The source files, without the ignored ones.
+        """
+        source_files = find_all_source_files(self._project_root)
+
+        remaining_files = remove_ignored_files(source_files, self._project_root, self.__ignored_files)
+        logger.debug("Files ignored by coverage: %s", sorted(set(source_files) - set(remaining_files)))
+
+        # Without any files as arguments, coverage would report on everything, including the ignored files
+        if source_files and not remaining_files:
+            raise CheckError("No source files left to check for coverage, after removing the ignored ones")
+
+        return remaining_files
+
     def __coverage_report(self) -> int:
         """Generate a report from the coverage tool."""
-        source_files = find_all_source_files(self._project_root)
+        source_files = self.__find_files_to_report()
 
         try:
             command = [self.__coverage_full_path] + COVERAGE_REPORT_ARGS_NO_FORMAT + source_files

@@ -26,6 +26,7 @@ class TypeHintsCheck(ScoredCheck):
         is_venv_required: bool,
         env_vars: dict[str, str] | None = None,
         assets: list[str] | None = None,
+        steps: int | None = None,
     ):
         """
         Initialize the type hints check.
@@ -36,8 +37,9 @@ class TypeHintsCheck(ScoredCheck):
         :param is_venv_required: Whether a virtual environment is required.
         :param env_vars: Optional environment variables for the check.
         :param assets: Optional list of resource sources (paths, URLs or Cove URIs) for the check.
+        :param steps: How many steps the points are awarded in. None derives them from max_points, 0 is proportional.
         """
-        super().__init__(name, max_points, project_root, is_venv_required, env_vars, assets)
+        super().__init__(name, max_points, project_root, is_venv_required, env_vars, assets, steps)
 
         self.__mypy_binary = str(MYPY_PATH)
         self.__mypy_arguments = ["--config-file", MYPY_TYPE_HINT_CONFIG, "--linecount-report", str(REPORTS_TEMP_DIR)]

@@ -23,15 +23,20 @@ DEFAULT_MAX_SIMILARITY = 0.9
 class SimilarityCheck(GroupCheck):
     """The code similarity check class."""
 
-    def __init__(self, name: str, max_similarity: float = DEFAULT_MAX_SIMILARITY):
+    def __init__(
+        self, name: str, max_similarity: float = DEFAULT_MAX_SIMILARITY, ignored_files: list[str] | None = None
+    ):
         """
         Initialize the similarity check.
 
         :param name: The name of the check.
         :param max_similarity: The highest similarity (0 to 1) to any other submission that still passes.
+        :param ignored_files: Glob patterns, relative to each project root, of files and directories to leave out.
+        :raises InvalidConfigError: If ignored_files is not a list of relative glob patterns.
         """
         super().__init__(name)
         self.__max_similarity = max_similarity
+        self.__ignored_files = files.validate_ignored_files(name, ignored_files)
 
     def run(self, submissions: list[tuple[str, str]]) -> list[NonScoredCheckResult]:
         """
@@ -46,15 +51,9 @@ class SimilarityCheck(GroupCheck):
         self._pre_run()
 
         # Run IDs are not guaranteed to be unique, so submissions are identified by their position
-        exclude = re.compile(cosimche.DEFAULT_EXCLUDE_FILES)
         try:
             loaded, _ = cosimche.load_submissions_from_dict(
-                {
-                    str(index): [
-                        file for file in files.find_all_source_files(root) if not exclude.match(Path(file).name)
-                    ]
-                    for index, (_, root) in enumerate(submissions)
-                }
+                {str(index): self.__find_files_to_compare(root) for index, (_, root) in enumerate(submissions)}
             )
         except OSError as error:
             raise CheckError("Error while reading the source files") from error
@@ -67,6 +66,20 @@ class SimilarityCheck(GroupCheck):
             matches[b].append((pair.renamed, f"{submissions[a][0]} {scores}"))
 
         return [self.__build_result(submission_matches) for submission_matches in matches]
+
+    def __find_files_to_compare(self, project_root: str) -> list[str]:
+        """
+        Find the files of a submission that should be compared.
+
+        :param project_root: The project root of the submission.
+        :returns: The source files, without the tests and the ignored files.
+        """
+        exclude = re.compile(cosimche.DEFAULT_EXCLUDE_FILES)
+        source_files = [
+            file for file in files.find_all_source_files(project_root) if not exclude.match(Path(file).name)
+        ]
+
+        return files.remove_ignored_files(source_files, project_root, self.__ignored_files)
 
     def __build_result(self, matches: list[tuple[float, str]]) -> NonScoredCheckResult:
         """

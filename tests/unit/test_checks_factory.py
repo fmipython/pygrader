@@ -4,6 +4,7 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
+from grader.checks.abstract_check import ScoredCheck
 from grader.checks.checks_factory import create_checks
 from grader.checks.complexity_check import ComplexityCheck
 from grader.exceptions import InvalidCheckError, InvalidConfigError
@@ -289,3 +290,16 @@ class TestChecksFactory:
         # Assert
         assert len(non_venv_checks) == 1
         assert non_venv_checks[0].assets == []
+
+    @pytest.mark.parametrize("name", ["coverage", "pylint", "type-hints"])
+    def test_19_steps_are_passed_to_the_check(self, name: str) -> None:
+        """Test that the steps from the config change how the check awards points."""
+        # Arrange
+        config = {"checks": [{"name": name, "max_points": 0.5, "is_venv_required": False, "steps": 0}]}
+
+        # Act
+        (check,), _ = create_checks(config, "test_project")
+
+        # Assert
+        assert isinstance(check, ScoredCheck)
+        assert check._translate_score(0.2, 1) == 0.1  # pylint: disable=protected-access

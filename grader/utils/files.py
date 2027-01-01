@@ -4,6 +4,7 @@ import zipfile
 from pathlib import Path
 
 import grader.utils.constants as const
+from grader.exceptions import InvalidConfigError
 from grader.utils.structure_validator import StructureValidator
 
 
@@ -31,6 +32,48 @@ def find_all_source_files(project_root_dir: str) -> list[str]:
     test_files = find_all_test_files(tests_directory)
 
     return [file for file in all_files if file not in test_files]
+
+
+def validate_ignored_files(check_name: str, ignored_files: list[str] | None) -> list[str]:
+    """
+    Validate the ignored files option of a check.
+
+    :param check_name: The name of the check, used in the error message
+    :param ignored_files: The value from the configuration
+    :raises InvalidConfigError: If the value is not a list of relative glob patterns
+    :return: The patterns, or an empty list if there are none
+    """
+    if ignored_files is None:
+        return []
+
+    # A plain string is iterable as well, and would be treated as a list of one-character patterns
+    if not isinstance(ignored_files, list) or any(
+        not isinstance(pattern, str) or not pattern or Path(pattern).is_absolute() for pattern in ignored_files
+    ):
+        raise InvalidConfigError(
+            f"ignored_files for {check_name} check must be a list of paths relative to the project root, "
+            f"got {ignored_files!r}"
+        )
+
+    return ignored_files
+
+
+def remove_ignored_files(files: list[str], project_root_dir: str, ignored_files: list[str]) -> list[str]:
+    """
+    Remove the files that match any of the ignored patterns, or are inside a directory that does.
+
+    :param files: The resolved paths of the files to filter
+    :param project_root_dir: The path to the project directory
+    :param ignored_files: Glob patterns, relative to the project directory
+    :return: The remaining files, in their original order
+    """
+    if not ignored_files:
+        return files
+
+    validator = StructureValidator(name="Ignored files", required=False, patterns=ignored_files)
+    ignored_paths = validator.get_matching_files(project_root_dir)
+    # A path is relative to itself, so this covers both ignored files and files in ignored directories
+    return [file for file in files if not any(Path(file).is_relative_to(ignored) for ignored in ignored_paths)]
 
 
 def find_all_test_files(tests_directory: str | None = None) -> list[str]:

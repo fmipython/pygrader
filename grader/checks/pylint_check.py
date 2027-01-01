@@ -33,6 +33,7 @@ class PylintCheck(ScoredCheck):
         pylintrc_path: str | None = None,
         env_vars: dict[str, str] | None = None,
         assets: list[str] | None = None,
+        steps: int | None = None,
     ):
         """
         Initialize the pylint check.
@@ -44,8 +45,9 @@ class PylintCheck(ScoredCheck):
         :param pylintrc_path: Optional path to custom pylintrc configuration.
         :param env_vars: Optional environment variables for the check.
         :param assets: Optional list of resource sources (paths, URLs or Cove URIs) for the check.
+        :param steps: How many steps the points are awarded in. None derives them from max_points, 0 is proportional.
         """
-        super().__init__(name, max_points, project_root, is_venv_required, env_vars, assets)
+        super().__init__(name, max_points, project_root, is_venv_required, env_vars, assets, steps)
         self.__pylint_max_score = 10
         self.__pylintrc_path = pylintrc_path or const.PYLINTRC
 

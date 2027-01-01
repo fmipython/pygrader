@@ -46,6 +46,7 @@ skill and bump its version.
 | `name` | yes | Check type: `requirements`, `pylint`, `type-hints`, `coverage`, `tests`, `structure`, `complexity`, `similarity`, `spec` |
 | `is_venv_required` | yes | JSON boolean. `"false"` (a string) counts as `true` |
 | `max_points` | scored checks | int or float. **Not allowed** on `structure`, `complexity` and `similarity` (pass/fail) |
+| `steps` | no | Only on `pylint`, `coverage` and `type-hints`. Non-negative integer, see the scoring section below |
 | `environment` | no | `{ "variables": {...} }`, overrides the global variables |
 | `assets` | no | Array of local paths / URLs / `cove://` URIs |
 
@@ -59,7 +60,9 @@ to the check's constructor as a keyword argument.
 - **pylint**: `pylintrc_path` (local path only; default is the bundled `config/2024.pylintrc`).
   Needs `"is_venv_required": true` so pylint can resolve the project's imports.
 - **type-hints**: no options. Scores the share of lines with type annotations (via mypy).
-- **coverage**: no options. Runs the project's tests under coverage. Needs `"is_venv_required": true`.
+- **coverage**: runs the project's tests under coverage. Needs `"is_venv_required": true`.
+  `ignored_files`: array of glob patterns relative to the project root (files or whole directories) that do not
+  count towards the coverage, e.g. `["main.py", "src/gui", "**/*_view.py"]`. Tests are already left out.
 - **tests**: runs course-provided test files against the project. Needs `"is_venv_required": true`.
   - `tests_path` (required): array of local paths, URLs or `cove://` Python items.
   - `default_test_score` (default `0`): points for each test that has no mapping.
@@ -78,14 +81,23 @@ to the check's constructor as a keyword argument.
 
 ## How points are awarded
 
-`pylint`, `coverage` and `type-hints` award points in **steps**, not proportionally. The tool's
+`pylint`, `coverage` and `type-hints` award points in **steps** by default. The tool's
 result (pylint 0-10, coverage 0-100%, type hints 0-100%) is split into `ceil(max_points) + 1`
 equal ranges, which award `0, step, ..., max_points`, where `step = max_points / ceil(max_points)`.
 
 - `max_points: 3` → 4 ranges → `0 / 1 / 2 / 3` (coverage ≥ 75% gets full marks)
 - `max_points: 1.5` → 3 ranges → `0 / 0.75 / 1.5`
 
-So a large `max_points` makes the scoring finer-grained. Explain this to the user when they pick values.
+So a large `max_points` makes the scoring finer-grained, and `max_points` ≤ 1 is all-or-nothing (full marks
+from 50%). Explain this to the user when they pick values.
+
+The optional `steps` key overrides this:
+
+- not set / `null` → the default described above
+- `steps: 0` → proportional (73% coverage of `max_points: 2` → `1.46`)
+- `steps: N` → `N` equal steps over `N + 1` ranges (`max_points: 0.5, steps: 5` → `0 / 0.1 / 0.2 / 0.3 / 0.4 / 0.5`)
+
+Suggest `steps` whenever `max_points` is 1 or less.
 
 ## Structure file
 

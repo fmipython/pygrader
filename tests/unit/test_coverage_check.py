@@ -1,13 +1,15 @@
 """Unit tests for the CoverageCheck class in the coverage_check module."""
 
 from collections.abc import Callable
+from pathlib import Path
 from subprocess import CompletedProcess
+from typing import Any
 from unittest.mock import MagicMock, patch
 
 import pytest
 
 from grader.checks.coverage_check import CoverageCheck
-from grader.exceptions import CheckError
+from grader.exceptions import CheckError, InvalidConfigError
 from grader.models.check_result import ScoredCheckResult
 
 
@@ -210,3 +212,57 @@ class TestCoverageCheck:
 
         # Assert
         assert expected_score == actual_score
+
+
+class TestCoverageCheckIgnoredFiles:
+    """Test cases for the ignored_files option of the CoverageCheck class."""
+
+    @staticmethod
+    def _run_check(project_root: Path, ignored_files: list[str] | None) -> set[str]:
+        """Run the check on a sample project and return the files that were passed to coverage report."""
+        for file in ("main.py", "src/logic.py", "src/main.py", "src/gui/window.py", "tests/test_logic.py"):
+            path = project_root / file
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.touch()
+
+        check = CoverageCheck("coverage", str(project_root), 2, False, ignored_files=ignored_files)
+
+        with patch("grader.checks.coverage_check.run") as mocked_run:
+            mocked_run.return_value = CompletedProcess(args=[], returncode=0, stdout="100")
+            check.run()
+
+        reports = [call.args[0] for call in mocked_run.call_args_list if "report" in call.args[0]]
+        reported = [{arg for arg in report if arg.endswith(".py")} for report in reports]
+        assert len(reported) == 2
+        assert reported[0] == reported[1]
+
+        return {Path(file).relative_to(project_root.resolve()).as_posix() for file in reported[0]}
+
+    @pytest.mark.parametrize(
+        ("ignored_files", "expected"),
+        [
+            (None, {"main.py", "src/logic.py", "src/main.py", "src/gui/window.py"}),
+            ([], {"main.py", "src/logic.py", "src/main.py", "src/gui/window.py"}),
+            (["main.py"], {"src/logic.py", "src/main.py", "src/gui/window.py"}),
+            (["**/main.py"], {"src/logic.py", "src/gui/window.py"}),
+            (["src/gui"], {"main.py", "src/logic.py", "src/main.py"}),
+            (["src/gui/", "src/l*.py"], {"main.py", "src/main.py"}),
+            (["missing.py"], {"main.py", "src/logic.py", "src/main.py", "src/gui/window.py"}),
+        ],
+    )
+    def test_01_ignored_files_are_not_reported(
+        self, tmp_path: Path, ignored_files: list[str] | None, expected: set[str]
+    ) -> None:
+        """Test that the ignored files and directories are not passed to the coverage report."""
+        assert self._run_check(tmp_path, ignored_files) == expected
+
+    def test_02_all_files_ignored(self, tmp_path: Path) -> None:
+        """Test that ignoring every source file raises a CheckError, instead of reporting on all files."""
+        with pytest.raises(CheckError, match="No source files left"):
+            self._run_check(tmp_path, ["**/*.py"])
+
+    @pytest.mark.parametrize("ignored_files", ["main.py", [1], [""], ["/main.py"]])
+    def test_03_invalid_ignored_files(self, ignored_files: Any) -> None:
+        """Test that anything but a list of relative patterns raises an InvalidConfigError."""
+        with pytest.raises(InvalidConfigError):
+            CoverageCheck("coverage", "sample_dir", 2, False, ignored_files=ignored_files)
